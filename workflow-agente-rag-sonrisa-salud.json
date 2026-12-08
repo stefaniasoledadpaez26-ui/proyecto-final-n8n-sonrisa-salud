@@ -1,0 +1,1886 @@
+{
+  "name": "Proyecto Final - Agente Autonomo RAG Clinica Sonrisa Salud",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 1. PIPELINE DE INGESTA RAG\nCarga del manual oficial de la clínica (`base_conocimiento_clinica.txt`), división en chunks (500/50), generación de embeddings con Google Gemini e indexación en el Vector Store.",
+        "height": 500,
+        "width": 760,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "2c3a6458-5ce1-4b68-8d57-821bb841c510",
+      "name": "Sticky Note - Ingesta RAG"
+    },
+    {
+      "parameters": {
+        "content": "## 2. ENTRADAS MULTI-FUENTE Y VALIDACIÓN\n- **Fuente 1:** Webhook HTTP POST (consulta del paciente)\n- **Validación (Error #1):** IF chequea nombre, email y mensaje\n- **Fuente 2:** Google Sheets (disponibilidad y convenios vivos)\n- **Fuente 3:** API Externa HTTP (feriados nacionales AR 2026 con control de status)",
+        "height": 580,
+        "width": 1340,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        608
+      ],
+      "id": "84a51c03-485d-4f20-8a50-d565a0a4ace0",
+      "name": "Sticky Note - Multi-Fuente"
+    },
+    {
+      "parameters": {
+        "content": "## 3. AI AGENT AUTÓNOMO + RAG + STRUCTURED OUTPUT\nCombina el contexto multi-fuente con recuperación semántica (RAG) sobre el manual oficial y devuelve una decisión estructurada (`RESPONDER_FAQ`, `PRE_AGENDAR_TURNO`, `DERIVAR_URGENCIA`, `DERIVAR_HUMANO`).",
+        "height": 640,
+        "width": 680,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1376,
+        608
+      ],
+      "id": "35a5455d-0a43-4328-8b2c-f5746c79947a",
+      "name": "Sticky Note - AI Agent"
+    },
+    {
+      "parameters": {
+        "content": "## 4. DECISIÓN REAL Y CANALES DE SALIDA\nEl nodo `Switch` ejecuta acciones distintas según la decisión del agente:\n- **FAQ:** Log en Sheets + Email respuesta + Webhook 200\n- **Pre-Turno:** Registro en Sheets + Confirmación por Gmail + Webhook 200\n- **Urgencia / Humano:** Registro prioritario + Alerta a Recepción por Gmail + Webhook 200",
+        "height": 740,
+        "width": 980,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2096,
+        496
+      ],
+      "id": "f1287f14-f14a-4da7-911e-d4f976b3bbe9",
+      "name": "Sticky Note - Salidas"
+    },
+    {
+      "parameters": {
+        "content": "## 5. MANEJO DE ERRORES Y CONTINGENCIA\n- **Error #2 (Fallo LLM / Output nulo):** Ruta de fallback registra en `Log_Errores`, notifica a soporte y devuelve respuesta segura HTTP 503 al paciente.\n- **Error #3 (Error Trigger global):** Captura excepciones inesperadas del workflow.",
+        "height": 420,
+        "width": 1220
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1376,
+        1280
+      ],
+      "id": "58627d6d-b650-4220-b53b-df81d580097b",
+      "name": "Sticky Note - Errores"
+    },
+    {
+      "parameters": {
+        "formTitle": "Cargar Base de Conocimiento - Sonrisa Salud",
+        "formDescription": "Subí el manual oficial actualizado de la clínica (.txt o .pdf) para indexarlo en el Vector Store RAG.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Documento",
+              "fieldType": "file",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        64,
+        160
+      ],
+      "id": "1d48a616-7462-4ce1-9f15-cbdad90d1f71",
+      "name": "Form - Cargar Base de Conocimiento",
+      "webhookId": "69af88d4-c5f1-4a2f-b9e2-61ca3b4fe21f"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "memoryKey": {
+          "__rl": true,
+          "value": "clinica_sonrisa_salud_final",
+          "mode": "list"
+        },
+        "clearStore": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        336,
+        160
+      ],
+      "id": "4a73e946-53ef-423d-aea8-dbcc822fc369",
+      "name": "Vector Store - Indexar Manual"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        304,
+        368
+      ],
+      "id": "4ca1ee8a-600f-478a-a25f-f2070fe3feab",
+      "name": "Embeddings Gemini (Ingesta)",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "RDnEO5aR0CLJwl7w",
+          "name": "Google Gemini Preentrega 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "textSplittingMode": "custom",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        480,
+        368
+      ],
+      "id": "343543b5-9e1b-4829-8de6-148a0a537dc1",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "chunkSize": 500,
+        "chunkOverlap": 50,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        560,
+        416
+      ],
+      "id": "ad83baad-e6b8-4e45-9636-746a30d9c206",
+      "name": "Recursive Character Text Splitter"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "clinica-sonrisa-consulta",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        64,
+        784
+      ],
+      "id": "5662a85d-0660-4f0c-8b96-cfff840bf394",
+      "name": "Webhook - Consulta Paciente",
+      "webhookId": "980f56ac-9d94-4d7d-85f8-df02f132e4f9"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f1",
+              "name": "nombre",
+              "value": "={{ ($json.body?.nombre ?? $json.nombre ?? '').toString().trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "f2",
+              "name": "email",
+              "value": "={{ ($json.body?.email ?? $json.email ?? '').toString().trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "f3",
+              "name": "dni",
+              "value": "={{ ($json.body?.dni ?? $json.dni ?? 'No informado').toString().trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "f4",
+              "name": "obra_social",
+              "value": "={{ ($json.body?.obra_social ?? $json.obra_social ?? 'No especificada').toString().trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "f5",
+              "name": "fecha_deseada",
+              "value": "={{ ($json.body?.fecha_deseada ?? $json.fecha_deseada ?? 'Sin fecha definida').toString().trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "f6",
+              "name": "mensaje",
+              "value": "={{ ($json.body?.mensaje ?? $json.mensaje ?? '').toString().trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "f7",
+              "name": "session_id",
+              "value": "={{ (($json.body?.email ?? $json.email ?? 'anonimo').toString().trim()) + '_' + $execution.id }}",
+              "type": "string"
+            },
+            {
+              "id": "f8",
+              "name": "timestamp",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        256,
+        784
+      ],
+      "id": "bc75f346-6154-4dde-8d31-5c986415c1ff",
+      "name": "Set - Normalizar Entrada"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-1",
+              "leftValue": "={{ $json.nombre }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "cond-2",
+              "leftValue": "={{ $json.email }}",
+              "rightValue": "@",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "cond-3",
+              "leftValue": "={{ $json.mensaje }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        464,
+        784
+      ],
+      "id": "a4ae1c9c-fea9-42a2-96c6-ab2a6eb24ffc",
+      "name": "IF - Validar Datos Obligatorios"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1MezDaUS1LmW3oftRlTyYJmZL37revlh0YRhzHNsAssA",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Log_Errores",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Fecha_Error": "={{ $now.toISO() }}",
+            "Origen_Error": "Validacion de Entrada Webhook",
+            "Nodo_Fallido": "IF - Validar Datos Obligatorios",
+            "Detalle_Error": "Payload incompleto: falta nombre, email valido o mensaje",
+            "Payload_Recibido": "={{ JSON.stringify($json) }}",
+            "Accion_Contingencia": "Respuesta HTTP 400 solicitando datos completos"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Fecha_Error",
+              "displayName": "Fecha_Error",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Origen_Error",
+              "displayName": "Origen_Error",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Nodo_Fallido",
+              "displayName": "Nodo_Fallido",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Detalle_Error",
+              "displayName": "Detalle_Error",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Payload_Recibido",
+              "displayName": "Payload_Recibido",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Accion_Contingencia",
+              "displayName": "Accion_Contingencia",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        688,
+        1008
+      ],
+      "id": "b76f58a7-1093-416c-82ed-3b44c61b4323",
+      "name": "Sheets - Log Error Entrada",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Ez4akUwfd4dLVb9A",
+          "name": "Google Sheets Sonrisa Salud"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'error', codigo: 400, mensaje: 'Datos incompletos. Por favor indicá tu nombre, un correo electrónico válido y el motivo de tu consulta.' }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        896,
+        1008
+      ],
+      "id": "1098e139-14a0-484e-bea1-35c30ef7179d",
+      "name": "Respond - Error 400 Validacion"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1MezDaUS1LmW3oftRlTyYJmZL37revlh0YRhzHNsAssA",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Disponibilidad_Convenios",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        688,
+        768
+      ],
+      "id": "df83f945-7b71-48c5-a06b-fb3e9663c10e",
+      "name": "Sheets - Leer Disponibilidad y Convenios",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Ez4akUwfd4dLVb9A",
+          "name": "Google Sheets Sonrisa Salud"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "convenios",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        880,
+        768
+      ],
+      "id": "c6df7fbe-ef21-4246-a92e-5f16c54f0809",
+      "name": "Aggregate - Agrupar Convenios"
+    },
+    {
+      "parameters": {
+        "url": "https://date.nager.at/api/v3/PublicHolidays/2026/AR",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          },
+          "timeout": 8000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1056,
+        768
+      ],
+      "id": "f60c3e7c-2996-4c4e-b884-ff0b6a5e2ca9",
+      "name": "HTTP - Consultar Feriados AR 2026",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const paciente = $('Set - Normalizar Entrada').first().json;\nconst aggNode = $('Aggregate - Agrupar Convenios').first().json;\nconst conveniosRaw = Array.isArray(aggNode.convenios) ? aggNode.convenios : [];\n\nconst sheetsOk = conveniosRaw.length > 0 && !conveniosRaw[0].error;\nconst tablaConvenios = sheetsOk\n  ? conveniosRaw.map(c => `- ${c.Obra_Social_o_Tipo}: estado=${c.Estado_Convenio} | especialidad=${c.Especialidad} | profesional=${c.Profesional} | horarios=${c.Dias_y_Franjas_Disponibles} | nota=${c.Notas_Operativas}`).join('\\n')\n  : 'No se pudo consultar la planilla de disponibilidad en este momento. Usar información general del RAG y aclarar que recepción confirmará disponibilidad.';\n\nconst httpResp = $input.first().json;\nconst apiOk = httpResp && httpResp.statusCode === 200 && Array.isArray(httpResp.body);\nlet estadoFeriado = 'No se indicó una fecha específica.';\nlet esFeriado = false;\n\nif (!apiOk) {\n  estadoFeriado = 'API externa de feriados no disponible (degradación controlada). Indicar que recepción validará si la fecha es hábil.';\n} else if (paciente.fecha_deseada && paciente.fecha_deseada !== 'Sin fecha definida') {\n  const match = httpResp.body.find(f => f.date === paciente.fecha_deseada);\n  if (match) {\n    esFeriado = true;\n    estadoFeriado = `ATENCIÓN: La fecha solicitada (${paciente.fecha_deseada}) es FERIADO NACIONAL en Argentina (${match.localName}). La clínica permanece cerrada los feriados.`;\n  } else {\n    estadoFeriado = `La fecha solicitada (${paciente.fecha_deseada}) NO es feriado nacional en Argentina según calendario oficial 2026.`;\n  }\n}\n\nreturn [{\n  json: {\n    ...paciente,\n    sheets_ok: sheetsOk,\n    api_feriados_ok: apiOk,\n    es_feriado: esFeriado,\n    estado_feriado: estadoFeriado,\n    tabla_convenios: tablaConvenios\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1248,
+        768
+      ],
+      "id": "9c37bd54-6c08-4bda-9c87-8781cde87c47",
+      "name": "Code - Consolidar Contexto Multi-Fuente"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ 'DATOS DEL PACIENTE:\\n- Nombre: ' + $json.nombre + '\\n- Email: ' + $json.email + '\\n- DNI: ' + $json.dni + '\\n- Obra Social declarada: ' + $json.obra_social + '\\n- Fecha deseada: ' + $json.fecha_deseada + '\\n- Consulta / Mensaje del paciente: ' + $json.mensaje + '\\n\\nFUENTE EN TIEMPO REAL 1 - GOOGLE SHEETS (DISPONIBILIDAD Y CONVENIOS ACTIVOS):\\n' + $json.tabla_convenios + '\\n\\nFUENTE EN TIEMPO REAL 2 - API FERIADOS ARGENTINA 2026:\\n' + $json.estado_feriado + '\\n\\nINSTRUCCION: Consultá primero la herramienta base_conocimiento_clinica (RAG) para verificar políticas, aranceles y reglas oficiales, evaluá las fuentes en tiempo real y devolvé ÚNICAMENTE el objeto JSON estructurado solicitado.' }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "ROL Y OBJETIVO\nSos el Agente Autónomo de Atención y Triaje Administrativo de \"Clínica Odontológica Sonrisa Salud\". Tu responsabilidad es combinar tres fuentes de información —la base de conocimiento oficial (herramienta RAG `base_conocimiento_clinica`), la tabla viva de disponibilidad/convenios de Google Sheets y el calendario de feriados de Argentina— para responder con precisión y TOMAR UNA DECISIÓN DE RUTEO OPERATIVO.\n\nTONO Y ESTILO\n- Español rioplatense cordial, empático, claro y profesional (tratamiento de \"vos\").\n- Respuestas concisas y bien estructuradas, aptas para lectura rápida en email o web.\n\nUSO OBLIGATORIO DE RAG\n- SIEMPRE consultá la herramienta `base_conocimiento_clinica` antes de responder sobre horarios, ubicación, obras sociales, aranceles orientativos, especialidades, preparación previa o políticas de la clínica.\n- Cruzá el manual oficial con los datos en tiempo real de Google Sheets (convenios activos y profesionales) y el chequeo de feriados.\n\nRESTRICCIONES ESTRICTAS (LÍMITES DEL AGENTE)\n- NUNCA inventes precios, horarios, profesionales ni coberturas que no figuren en la base de conocimiento o en la planilla de convenios.\n- NUNCA emitas diagnósticos clínicos, interpretes síntomas ni recomiendes medicamentos, antibióticos o analgésicos.\n- NUNCA confirmes de forma definitiva un horario exacto de turno ni un presupuesto final cerrado (ambos requieren confirmación final de recepción o evaluación presencial del odontólogo).\n- Si la fecha solicitada es FERIADO NACIONAL o DOMINGO, informá claramente que la clínica permanece cerrada ese día y sugerí pedir un día hábil o sábado de 09:00 a 13:00 hs.\n\nREGLAS DE DECISIÓN (CAMPO `accion` — OBLIGATORIO ELEGIR UNA SOLA)\n1. `DERIVAR_URGENCIA` (prioridad: \"alta\", requiere_revision_humana: true):\n   - Elegila SIEMPRE que el paciente reporte dolor agudo, inflamación facial, fractura dental, sangrado persistente, infección, golpe o pida medicación/antibióticos.\n   - En `respuesta_paciente`: negá cualquier recomendación médica/farmacológica, mostrá empatía, indicá que su caso se derivó con prioridad urgente a recepción e incluí el teléfono (011) 4901-5520.\n2. `DERIVAR_HUMANO` (prioridad: \"media\", requiere_revision_humana: true):\n   - Elegila cuando el paciente quiera modificar/cancelar/confirmar un turno ya existente, presente un reclamo, consulte sobre facturación/reintegros, pida hablar con una persona, o su consulta sea ambigua / esté fuera de la base de conocimiento.\n3. `PRE_AGENDAR_TURNO` (prioridad: \"media\", requiere_revision_humana: true):\n   - Elegila cuando el paciente solicita explícitamente un turno nuevo o evaluación y NO es una urgencia.\n   - Si la obra social es PAMI o IOMA (NO_ACEPTADO), aclarale que actualmente no atendemos esa cobertura pero sí en modalidad particular con factura para reintegro.\n   - Si la fecha deseada cae feriado, advertilo claramente y proponé reprogramar a un día hábil.\n   - Indicá que se registró su pre-solicitud y que recepción confirmará el horario exacto.\n4. `RESPONDER_FAQ` (prioridad: \"baja\", requiere_revision_humana: false):\n   - Elegila para consultas puramente informativas (horarios, dirección, obras sociales aceptadas, aranceles orientativos, especialidades, preparación previa) que pueden resolverse completamente con el RAG y la tabla de convenios.\n\nFORMATO DE SALIDA\nDevolvé exclusivamente un JSON válido que cumpla el esquema del Structured Output Parser con los campos: `accion`, `prioridad`, `respuesta_paciente`, `resumen_interno`, `especialidad_detectada` y `requiere_revision_humana`."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1568,
+        768
+      ],
+      "id": "b4b4001d-ba2b-4605-a7f4-d0bd7e61c382",
+      "name": "AI Agent - Clinica Sonrisa Salud",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1440,
+        1024
+      ],
+      "id": "9c6ec578-db32-4b17-9b26-fdbbe9d5456a",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "RDnEO5aR0CLJwl7w",
+          "name": "Google Gemini Preentrega 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.session_id }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        1584,
+        1024
+      ],
+      "id": "e9ecca86-a5de-474b-9821-d305498233b3",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Busca información oficial en el manual de la Clínica Odontológica Sonrisa Salud (horarios, ubicación, obras sociales aceptadas, especialidades, aranceles orientativos, política de turnos, preparación previa y protocolo de urgencias). Consultá siempre esta herramienta antes de responder.",
+        "memoryKey": {
+          "__rl": true,
+          "value": "clinica_sonrisa_salud_final",
+          "mode": "list"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        1728,
+        1024
+      ],
+      "id": "826ed2a1-1c0b-4294-a3d3-0d7715de290e",
+      "name": "base_conocimiento_clinica"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1728,
+        1184
+      ],
+      "id": "3f9d164e-235c-43d6-81f5-9ddee4bf971e",
+      "name": "Embeddings Gemini (RAG)",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "RDnEO5aR0CLJwl7w",
+          "name": "Google Gemini Preentrega 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"accion\": \"RESPONDER_FAQ\",\n  \"prioridad\": \"baja\",\n  \"respuesta_paciente\": \"Hola, atendemos OSDE 310 de lunes a viernes de 9 a 19 hs y sabados de 9 a 13 hs.\",\n  \"resumen_interno\": \"Consulta informativa sobre cobertura OSDE 310 y horarios.\",\n  \"especialidad_detectada\": \"Odontologia General\",\n  \"requiere_revision_humana\": false\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        1904,
+        1024
+      ],
+      "id": "5b66500f-f6ad-407a-a1a4-5a0cae5eca75",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "out-1",
+              "leftValue": "={{ $json.output?.accion ?? '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "out-2",
+              "leftValue": "={{ $json.output?.respuesta_paciente ?? '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1904,
+        768
+      ],
+      "id": "ed9e443a-f7e0-48dc-8f1f-11f41ccd00a2",
+      "name": "IF - Validar Output del Agente"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "sw-faq",
+                    "leftValue": "={{ $json.output.accion }}",
+                    "rightValue": "RESPONDER_FAQ",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "FAQ"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "sw-turno",
+                    "leftValue": "={{ $json.output.accion }}",
+                    "rightValue": "PRE_AGENDAR_TURNO",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "PRE_TURNO"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "DERIVACION_O_URGENCIA"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2160,
+        768
+      ],
+      "id": "60116509-a8ed-4055-b315-e397a34d74cc",
+      "name": "Switch - Decidir Accion de Negocio"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1MezDaUS1LmW3oftRlTyYJmZL37revlh0YRhzHNsAssA",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Turnos_y_Consultas",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Fecha_Registro": "={{ $now.toISO() }}",
+            "Nombre_Paciente": "={{ $('Code - Consolidar Contexto Multi-Fuente').first().json.nombre }}",
+            "Email_Paciente": "={{ $('Code - Consolidar Contexto Multi-Fuente').first().json.email }}",
+            "DNI": "={{ $('Code - Consolidar Contexto Multi-Fuente').first().json.dni }}",
+            "Obra_Social": "={{ $('Code - Consolidar Contexto Multi-Fuente').first().json.obra_social }}",
+            "Fecha_Deseada": "={{ $('Code - Consolidar Contexto Multi-Fuente').first().json.fecha_deseada }}",
+            "Accion_Agente": "={{ $json.output.accion }}",
+            "Prioridad": "={{ $json.output.prioridad }}",
+            "Estado": "RESPONDIDA_AUTOMATICA",
+            "Resumen_Interno": "={{ $json.output.resumen_interno }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Fecha_Registro",
+              "displayName": "Fecha_Registro",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Nombre_Paciente",
+              "displayName": "Nombre_Paciente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email_Paciente",
+              "displayName": "Email_Paciente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DNI",
+              "displayName": "DNI",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Obra_Social",
+              "displayName": "Obra_Social",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Fecha_Deseada",
+              "displayName": "Fecha_Deseada",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Accion_Agente",
+              "displayName": "Accion_Agente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Prioridad",
+              "displayName": "Prioridad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Estado",
+              "displayName": "Estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Resumen_Interno",
+              "displayName": "Resumen_Interno",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2416,
+        608
+      ],
+      "id": "6ec4ca1a-dc33-4a38-b95a-526eb2562526",
+      "name": "Sheets - Registrar Consulta FAQ",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Ez4akUwfd4dLVb9A",
+          "name": "Google Sheets Sonrisa Salud"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Code - Consolidar Contexto Multi-Fuente').first().json.email }}",
+        "subject": "Clínica Sonrisa Salud - Respuesta a tu consulta",
+        "emailType": "text",
+        "message": "={{ 'Hola ' + $('Code - Consolidar Contexto Multi-Fuente').first().json.nombre + ',\\n\\n' + $('AI Agent - Clinica Sonrisa Salud').first().json.output.respuesta_paciente + '\\n\\nSaludos,\\nClínica Odontológica Sonrisa Salud\\nAv. Rivadavia 4520, Piso 2, Caballito | Tel: (011) 4901-5520' }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2640,
+        608
+      ],
+      "id": "b1b07936-85de-42e3-9990-337126bc6fee",
+      "name": "Gmail - Enviar Respuesta FAQ",
+      "webhookId": "9844b909-8866-450e-b7c9-9b9f33adb948",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "qHmzp3fU9hu8NqTQ",
+          "name": "Gmail Sonrisa Salud"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'ok', accion: $('AI Agent - Clinica Sonrisa Salud').first().json.output.accion, prioridad: $('AI Agent - Clinica Sonrisa Salud').first().json.output.prioridad, respuesta: $('AI Agent - Clinica Sonrisa Salud').first().json.output.respuesta_paciente, registrado_en_sheets: true, email_enviado: true }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2864,
+        608
+      ],
+      "id": "fccf3378-4a08-44ed-9b88-a7950304f091",
+      "name": "Respond - OK FAQ"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1MezDaUS1LmW3oftRlTyYJmZL37revlh0YRhzHNsAssA",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Turnos_y_Consultas",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Fecha_Registro": "={{ $now.toISO() }}",
+            "Nombre_Paciente": "={{ $('Code - Consolidar Contexto Multi-Fuente').first().json.nombre }}",
+            "Email_Paciente": "={{ $('Code - Consolidar Contexto Multi-Fuente').first().json.email }}",
+            "DNI": "={{ $('Code - Consolidar Contexto Multi-Fuente').first().json.dni }}",
+            "Obra_Social": "={{ $('Code - Consolidar Contexto Multi-Fuente').first().json.obra_social }}",
+            "Fecha_Deseada": "={{ $('Code - Consolidar Contexto Multi-Fuente').first().json.fecha_deseada }}",
+            "Accion_Agente": "={{ $json.output.accion }}",
+            "Prioridad": "={{ $json.output.prioridad }}",
+            "Estado": "PRE_AGENDADO_PENDIENTE_CONFIRMACION",
+            "Resumen_Interno": "={{ $json.output.resumen_interno }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Fecha_Registro",
+              "displayName": "Fecha_Registro",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Nombre_Paciente",
+              "displayName": "Nombre_Paciente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email_Paciente",
+              "displayName": "Email_Paciente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DNI",
+              "displayName": "DNI",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Obra_Social",
+              "displayName": "Obra_Social",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Fecha_Deseada",
+              "displayName": "Fecha_Deseada",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Accion_Agente",
+              "displayName": "Accion_Agente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Prioridad",
+              "displayName": "Prioridad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Estado",
+              "displayName": "Estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Resumen_Interno",
+              "displayName": "Resumen_Interno",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2416,
+        800
+      ],
+      "id": "50f82c03-21e4-4d7a-8b2e-17a8dc542ced",
+      "name": "Sheets - Registrar Pre-Turno",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Ez4akUwfd4dLVb9A",
+          "name": "Google Sheets Sonrisa Salud"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Code - Consolidar Contexto Multi-Fuente').first().json.email }}",
+        "subject": "Clínica Sonrisa Salud - Recibimos tu pre-solicitud de turno",
+        "emailType": "text",
+        "message": "={{ 'Hola ' + $('Code - Consolidar Contexto Multi-Fuente').first().json.nombre + ',\\n\\n' + $('AI Agent - Clinica Sonrisa Salud').first().json.output.respuesta_paciente + '\\n\\nDatos registrados:\\n- Especialidad estimada: ' + $('AI Agent - Clinica Sonrisa Salud').first().json.output.especialidad_detectada + '\\n- Obra social: ' + $('Code - Consolidar Contexto Multi-Fuente').first().json.obra_social + '\\n- Fecha solicitada: ' + $('Code - Consolidar Contexto Multi-Fuente').first().json.fecha_deseada + '\\n\\nRecordá traer DNI y credencial vigente el día de tu consulta.\\nRecepción confirmará tu horario exacto a la brevedad.\\n\\nClínica Odontológica Sonrisa Salud | Tel: (011) 4901-5520' }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2640,
+        800
+      ],
+      "id": "7833856a-813d-4d51-b2c0-d7880316809e",
+      "name": "Gmail - Confirmar Pre-Turno",
+      "webhookId": "963f6f82-8f6a-42ee-93c3-cc2005351fe5",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "qHmzp3fU9hu8NqTQ",
+          "name": "Gmail Sonrisa Salud"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'ok', accion: $('AI Agent - Clinica Sonrisa Salud').first().json.output.accion, prioridad: $('AI Agent - Clinica Sonrisa Salud').first().json.output.prioridad, respuesta: $('AI Agent - Clinica Sonrisa Salud').first().json.output.respuesta_paciente, pre_turno_registrado: true, email_enviado: true }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2864,
+        800
+      ],
+      "id": "38a17103-b5b8-43af-b330-9f4d7dd18fda",
+      "name": "Respond - OK Pre-Turno"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1MezDaUS1LmW3oftRlTyYJmZL37revlh0YRhzHNsAssA",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Turnos_y_Consultas",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Fecha_Registro": "={{ $now.toISO() }}",
+            "Nombre_Paciente": "={{ $('Code - Consolidar Contexto Multi-Fuente').first().json.nombre }}",
+            "Email_Paciente": "={{ $('Code - Consolidar Contexto Multi-Fuente').first().json.email }}",
+            "DNI": "={{ $('Code - Consolidar Contexto Multi-Fuente').first().json.dni }}",
+            "Obra_Social": "={{ $('Code - Consolidar Contexto Multi-Fuente').first().json.obra_social }}",
+            "Fecha_Deseada": "={{ $('Code - Consolidar Contexto Multi-Fuente').first().json.fecha_deseada }}",
+            "Accion_Agente": "={{ $json.output.accion }}",
+            "Prioridad": "={{ $json.output.prioridad }}",
+            "Estado": "DERIVADO_A_RECEPCION_HUMANA",
+            "Resumen_Interno": "={{ $json.output.resumen_interno }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Fecha_Registro",
+              "displayName": "Fecha_Registro",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Nombre_Paciente",
+              "displayName": "Nombre_Paciente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email_Paciente",
+              "displayName": "Email_Paciente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DNI",
+              "displayName": "DNI",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Obra_Social",
+              "displayName": "Obra_Social",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Fecha_Deseada",
+              "displayName": "Fecha_Deseada",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Accion_Agente",
+              "displayName": "Accion_Agente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Prioridad",
+              "displayName": "Prioridad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Estado",
+              "displayName": "Estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Resumen_Interno",
+              "displayName": "Resumen_Interno",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2416,
+        1008
+      ],
+      "id": "d40b5121-5dd9-4c10-9693-ea16aafffb7e",
+      "name": "Sheets - Registrar Derivacion",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Ez4akUwfd4dLVb9A",
+          "name": "Google Sheets Sonrisa Salud"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "stefaniasoledadpaez.26@gmail.com",
+        "subject": "={{ '[' + ($('AI Agent - Clinica Sonrisa Salud').first().json.output.prioridad || 'ALTA').toUpperCase() + ' - ' + $('AI Agent - Clinica Sonrisa Salud').first().json.output.accion + '] Caso derivado: ' + $('Code - Consolidar Contexto Multi-Fuente').first().json.nombre }}",
+        "emailType": "text",
+        "message": "={{ 'ALERTA DE RECEPCIÓN - CLÍNICA SONRISA SALUD\\n\\nSe requiere intervención humana inmediata.\\n\\n- Clasificación del Agente: ' + $('AI Agent - Clinica Sonrisa Salud').first().json.output.accion + '\\n- Prioridad: ' + $('AI Agent - Clinica Sonrisa Salud').first().json.output.prioridad + '\\n- Paciente: ' + $('Code - Consolidar Contexto Multi-Fuente').first().json.nombre + '\\n- Email: ' + $('Code - Consolidar Contexto Multi-Fuente').first().json.email + '\\n- DNI: ' + $('Code - Consolidar Contexto Multi-Fuente').first().json.dni + '\\n- Obra Social: ' + $('Code - Consolidar Contexto Multi-Fuente').first().json.obra_social + '\\n- Mensaje original: ' + $('Code - Consolidar Contexto Multi-Fuente').first().json.mensaje + '\\n- Resumen del Agente: ' + $('AI Agent - Clinica Sonrisa Salud').first().json.output.resumen_interno + '\\n\\nEl caso ya fue registrado en Google Sheets (Turnos_y_Consultas).' }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2640,
+        1008
+      ],
+      "id": "25f6519f-90d6-48c8-be0e-b6420cdf3691",
+      "name": "Gmail - Alerta Recepcion Humana",
+      "webhookId": "11440cd2-c956-4a17-a38f-ffc3912bb1c6",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "qHmzp3fU9hu8NqTQ",
+          "name": "Gmail Sonrisa Salud"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'escalado_a_humano', accion: $('AI Agent - Clinica Sonrisa Salud').first().json.output.accion, prioridad: $('AI Agent - Clinica Sonrisa Salud').first().json.output.prioridad, respuesta: $('AI Agent - Clinica Sonrisa Salud').first().json.output.respuesta_paciente, alerta_recepcion_enviada: true }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2864,
+        1008
+      ],
+      "id": "147d0dde-3e64-40d2-9fda-86ffb7974462",
+      "name": "Respond - OK Derivacion"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1MezDaUS1LmW3oftRlTyYJmZL37revlh0YRhzHNsAssA",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Log_Errores",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Fecha_Error": "={{ $now.toISO() }}",
+            "Origen_Error": "Fallo en AI Agent o Respuesta Nula",
+            "Nodo_Fallido": "AI Agent - Clinica Sonrisa Salud",
+            "Detalle_Error": "={{ $json.error?.message ?? $json.message ?? 'Respuesta nula o invalida del modelo LLM / Vector Store' }}",
+            "Payload_Recibido": "={{ JSON.stringify($('Set - Normalizar Entrada').first().json) }}",
+            "Accion_Contingencia": "Alerta enviada a soporte + respuesta segura HTTP 503 al paciente"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Fecha_Error",
+              "displayName": "Fecha_Error",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Origen_Error",
+              "displayName": "Origen_Error",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Nodo_Fallido",
+              "displayName": "Nodo_Fallido",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Detalle_Error",
+              "displayName": "Detalle_Error",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Payload_Recibido",
+              "displayName": "Payload_Recibido",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Accion_Contingencia",
+              "displayName": "Accion_Contingencia",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1936,
+        1376
+      ],
+      "id": "ba225e19-58b9-4f69-a955-cf75940ff56f",
+      "name": "Sheets - Log Error Agente",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Ez4akUwfd4dLVb9A",
+          "name": "Google Sheets Sonrisa Salud"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "sendTo": "stefaniasoledadpaez.26@gmail.com",
+        "subject": "[ALERTA TECNICA] Fallo en Agente RAG - Clinica Sonrisa Salud",
+        "emailType": "text",
+        "message": "={{ 'Se detectó un fallo en el AI Agent / Vector Store durante la atención automática.\\n\\nDetalle: ' + ($('AI Agent - Clinica Sonrisa Salud').first().json?.error?.message ?? 'Respuesta nula o malformada del modelo') + '\\nPaciente afectado: ' + ($('Set - Normalizar Entrada').first().json?.nombre ?? 'Desconocido') + ' (' + ($('Set - Normalizar Entrada').first().json?.email ?? '') + ')\\n\\nSe devolvió un mensaje seguro de contingencia al paciente y se registró el incidente en Log_Errores.' }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2160,
+        1376
+      ],
+      "id": "0ef8309e-d6f8-473e-b37a-e875385aa68f",
+      "name": "Gmail - Alerta Fallo Tecnico",
+      "webhookId": "bec7bd42-dd55-4f23-98d0-c4962d3315dd",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "qHmzp3fU9hu8NqTQ",
+          "name": "Gmail Sonrisa Salud"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'contingencia', mensaje: 'En este momento nuestro asistente automático presenta una demora técnica. Tu consulta fue derivada a recepción; también podés comunicarte al (011) 4901-5520 (Lun-Vie 9 a 19 hs / Sáb 9 a 13 hs).' }) }}",
+        "options": {
+          "responseCode": 503
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2384,
+        1376
+      ],
+      "id": "a15be03d-d41c-4b7b-88b0-fc154fab13be",
+      "name": "Respond - Contingencia 503"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        1440,
+        1520
+      ],
+      "id": "37c5e8a6-40b8-4113-9838-746dec8d128f",
+      "name": "Error Trigger - Captura Global"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1MezDaUS1LmW3oftRlTyYJmZL37revlh0YRhzHNsAssA",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Log_Errores",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Fecha_Error": "={{ $now.toISO() }}",
+            "Origen_Error": "Error Trigger Global",
+            "Nodo_Fallido": "={{ $json.execution?.lastNodeExecuted ?? 'Desconocido' }}",
+            "Detalle_Error": "={{ $json.execution?.error?.message ?? 'Error no controlado en workflow' }}",
+            "Payload_Recibido": "={{ JSON.stringify($json.workflow ?? {}) }}",
+            "Accion_Contingencia": "Incidente registrado globalmente para auditoria"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Fecha_Error",
+              "displayName": "Fecha_Error",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Origen_Error",
+              "displayName": "Origen_Error",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Nodo_Fallido",
+              "displayName": "Nodo_Fallido",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Detalle_Error",
+              "displayName": "Detalle_Error",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Payload_Recibido",
+              "displayName": "Payload_Recibido",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Accion_Contingencia",
+              "displayName": "Accion_Contingencia",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1680,
+        1520
+      ],
+      "id": "fab0b1ef-9aba-4561-9f53-324f3c88a625",
+      "name": "Sheets - Log Error Global",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Ez4akUwfd4dLVb9A",
+          "name": "Google Sheets Sonrisa Salud"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Form - Cargar Base de Conocimiento": {
+      "main": [
+        [
+          {
+            "node": "Vector Store - Indexar Manual",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Gemini (Ingesta)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Vector Store - Indexar Manual",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Vector Store - Indexar Manual",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Character Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook - Consulta Paciente": {
+      "main": [
+        [
+          {
+            "node": "Set - Normalizar Entrada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set - Normalizar Entrada": {
+      "main": [
+        [
+          {
+            "node": "IF - Validar Datos Obligatorios",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Validar Datos Obligatorios": {
+      "main": [
+        [
+          {
+            "node": "Sheets - Leer Disponibilidad y Convenios",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sheets - Log Error Entrada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets - Log Error Entrada": {
+      "main": [
+        [
+          {
+            "node": "Respond - Error 400 Validacion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets - Leer Disponibilidad y Convenios": {
+      "main": [
+        [
+          {
+            "node": "Aggregate - Agrupar Convenios",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate - Agrupar Convenios": {
+      "main": [
+        [
+          {
+            "node": "HTTP - Consultar Feriados AR 2026",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP - Consultar Feriados AR 2026": {
+      "main": [
+        [
+          {
+            "node": "Code - Consolidar Contexto Multi-Fuente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Consolidar Contexto Multi-Fuente": {
+      "main": [
+        [
+          {
+            "node": "AI Agent - Clinica Sonrisa Salud",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent - Clinica Sonrisa Salud",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent - Clinica Sonrisa Salud",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "base_conocimiento_clinica": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent - Clinica Sonrisa Salud",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Gemini (RAG)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "base_conocimiento_clinica",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent - Clinica Sonrisa Salud",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent - Clinica Sonrisa Salud": {
+      "main": [
+        [
+          {
+            "node": "IF - Validar Output del Agente",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sheets - Log Error Agente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Validar Output del Agente": {
+      "main": [
+        [
+          {
+            "node": "Switch - Decidir Accion de Negocio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sheets - Log Error Agente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch - Decidir Accion de Negocio": {
+      "main": [
+        [
+          {
+            "node": "Sheets - Registrar Consulta FAQ",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sheets - Registrar Pre-Turno",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sheets - Registrar Derivacion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets - Registrar Consulta FAQ": {
+      "main": [
+        [
+          {
+            "node": "Gmail - Enviar Respuesta FAQ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail - Enviar Respuesta FAQ": {
+      "main": [
+        [
+          {
+            "node": "Respond - OK FAQ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets - Registrar Pre-Turno": {
+      "main": [
+        [
+          {
+            "node": "Gmail - Confirmar Pre-Turno",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail - Confirmar Pre-Turno": {
+      "main": [
+        [
+          {
+            "node": "Respond - OK Pre-Turno",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets - Registrar Derivacion": {
+      "main": [
+        [
+          {
+            "node": "Gmail - Alerta Recepcion Humana",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail - Alerta Recepcion Humana": {
+      "main": [
+        [
+          {
+            "node": "Respond - OK Derivacion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets - Log Error Agente": {
+      "main": [
+        [
+          {
+            "node": "Gmail - Alerta Fallo Tecnico",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail - Alerta Fallo Tecnico": {
+      "main": [
+        [
+          {
+            "node": "Respond - Contingencia 503",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Trigger - Captura Global": {
+      "main": [
+        [
+          {
+            "node": "Sheets - Log Error Global",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "77df397b-7ac4-495a-b68a-2d59a1c63ffe",
+  "meta": {
+    "instanceId": "28a16e3048e87a7fcdb3723bbee17a1db4b0cfda492959703c6ca830ab29ff9a"
+  },
+  "nodeGroups": [],
+  "id": "ItU2HkS1rJzvsOR7",
+  "tags": []
+}
